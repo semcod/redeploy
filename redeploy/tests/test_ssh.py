@@ -256,3 +256,35 @@ def test_verify_data_integrity_mismatch():
     ctx = VerifyContext("test")
     verify_data_integrity(ctx, {"users": 10}, {"users": 5})
     assert ctx.failed == 1
+
+
+def test_hardened_ssh_and_scp_opts_forbid_hostkey_bypass():
+    with pytest.raises(ValueError):
+        SshClient("user@host", strict_host_key_checking="no")
+    c = SshClient("user@host", port=2222, key="/tmp/k")
+    for opts in (c._ssh_opts(), c._scp_opts()):
+        joined = " ".join(opts)
+        assert "StrictHostKeyChecking=accept-new" in joined
+        assert "StrictHostKeyChecking=no" not in joined
+        assert "ForwardAgent=no" in joined
+        assert "PermitLocalCommand=no" in joined
+        assert "IdentitiesOnly=yes" in joined
+
+
+@patch("redeploy.ssh.subprocess.run")
+def test_rsync_uses_permission_safe_flags_for_plesk_webroot(mock_run):
+    mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+    c = SshClient("root@example.invalid", key="/tmp/k")
+
+    c.rsync("/stage/", "/var/www/vhosts/cybermysz.pl/httpdocs/")
+    cmd_webroot = mock_run.call_args[0][0]
+    assert "-rlzt" in cmd_webroot
+    assert "--no-owner" in cmd_webroot
+    assert "--no-group" in cmd_webroot
+    assert "--no-perms" in cmd_webroot
+    assert "--omit-dir-times" in cmd_webroot
+    assert "-az" not in cmd_webroot
+
+    c.rsync("/stage/", "/opt/umami/")
+    cmd_opt = mock_run.call_args[0][0]
+    assert "-az" in cmd_opt
