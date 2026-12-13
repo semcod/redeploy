@@ -56,11 +56,17 @@ class SshClient:
         port: int = 22,
         key: Optional[str] = None,
         ssh_id: str = "",
+        strict_host_key_checking: str = "accept-new",
     ):
+        if strict_host_key_checking not in ("yes", "accept-new"):
+            raise ValueError(
+                f"unsafe strict_host_key_checking={strict_host_key_checking!r}; allowed: 'yes', 'accept-new'"
+            )
         self.host = host
         self.port = port
         self._key_explicit = key          # None = auto-detect lazily
         self.ssh_id = ssh_id or host
+        self.strict_host_key_checking = strict_host_key_checking
 
         self.is_local = host in ("local", "localhost", "127.0.0.1")
 
@@ -98,15 +104,27 @@ class SshClient:
         exclude: Optional[list[str]] = None,
         delete: bool = False,
         timeout: int = 300,
+        preserve_ownership: Optional[bool] = None,
     ) -> SshResult:
-        """rsync *local_path* to ``host:remote_path``."""
+        """rsync *local_path* to ``host:remote_path``.
+
+        Targets under `/var/www/vhosts/` or `httpdocs` default to permission-safe
+        flags (`-rlzt --no-owner --no-group --no-perms --omit-dir-times`) so Plesk
+        vhost ownership (`<sub_user>:psaserv`) is preserved.
+        """
+        is_webroot = ("/var/www/vhosts/" in remote_path) or ("httpdocs" in remote_path)
+        safe_webroot = (preserve_ownership is False) or (preserve_ownership is None and is_webroot)
+        rsync_flags = (
+            ["rsync", "-rlzt", "--no-owner", "--no-group", "--no-perms", "--omit-dir-times", "--progress"]
+            if safe_webroot
+            else ["rsync", "-az", "--progress"]
+        )
         if self.is_local:
             dst = remote_path
-            cmd = ["rsync", "-az", "--progress"]
+            cmd = list(rsync_flags)
         else:
             dst = f"{self.host}:{remote_path}"
-            cmd = ["rsync", "-az", "--progress",
-                   "-e", f"ssh {' '.join(self._ssh_opts())}"]
+            cmd = rsync_flags + ["-e", f"ssh {' '.join(self._ssh_opts())}"]
         if delete:
             cmd.append("--delete")
         for ex in (exclude or []):
@@ -202,29 +220,26 @@ class SshClient:
         except Exception as e:
             return SshResult(1, "", str(e))
 
-    def _ssh_opts(self) -> list[str]:
+    def _transport_opts(self, port_flag: str, *, include_keepalive: bool) -> list[str]:
         opts = [
             "-o", "ConnectTimeout=10",
-            "-o", "StrictHostKeyChecking=no",
+            "-o", f"StrictHostKeyChecking={self.strict_host_key_checking}",
             "-o", "BatchMode=yes",
-            "-o", "ServerAliveInterval=60",
-            "-o", "ServerAliveCountMax=5",
-            "-p", str(self.port),
+            "-o", "ForwardAgent=no",
+            "-o", "PermitLocalCommand=no",
         ]
+        if include_keepalive:
+            opts.extend(["-o", "ServerAliveInterval=60", "-o", "ServerAliveCountMax=5"])
+        opts.extend([port_flag, str(self.port)])
         if self.key:
-            opts.extend(["-i", self.key])
+            opts.extend(["-o", "IdentitiesOnly=yes", "-i", self.key])
         return opts
 
+    def _ssh_opts(self) -> list[str]:
+        return self._transport_opts("-p", include_keepalive=True)
+
     def _scp_opts(self) -> list[str]:
-        opts = [
-            "-o", "ConnectTimeout=10",
-            "-o", "StrictHostKeyChecking=no",
-            "-o", "BatchMode=yes",
-            "-P", str(self.port),
-        ]
-        if self.key:
-            opts.extend(["-i", self.key])
-        return opts
+        return self._transport_opts("-P", include_keepalive=False)
 
     @staticmethod
     def _detect_ssh_key() -> Optional[str]:
