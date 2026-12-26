@@ -16,6 +16,8 @@ from typing import TYPE_CHECKING, Optional, Sequence
 try:
     from opstree.integrations import make_compat_helpers
 except ImportError as _op3_import_error:
+    _saved_op3_import_error = _op3_import_error
+
     def make_compat_helpers(*, env_var: str, default_layers: tuple[str, ...], install_hint: str):
         """Fallback compat helpers when opstree is not installed.
 
@@ -41,7 +43,7 @@ except ImportError as _op3_import_error:
             def require_op3(feature: str = "This feature") -> None:
                 raise RuntimeError(
                     f"{feature} requires opstree. Install with: {install_hint}"
-                ) from _op3_import_error
+                ) from _saved_op3_import_error
 
             @staticmethod
             def make_ssh_context(*args, **kwargs):
