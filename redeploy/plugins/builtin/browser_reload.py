@@ -51,7 +51,7 @@ def browser_reload(ctx: PluginContext) -> None:
         tabs = json.loads(r.out)
     except json.JSONDecodeError as exc:
         from redeploy.apply.executor import StepError
-        raise StepError(ctx.step, f"CDP /json invalid JSON: {exc}")
+        raise StepError(ctx.step, f"CDP /json invalid JSON: {exc}") from exc
 
     # Filter tabs
     target_tabs = [

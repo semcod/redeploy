@@ -82,7 +82,7 @@ def _call_llm(schema: dict, user_prompt: str) -> str:
     except ImportError:
         raise click.ClickException(
             "litellm is not installed. Run: pip install litellm"
-        )
+        ) from None
 
     # load .env for API keys
     try:

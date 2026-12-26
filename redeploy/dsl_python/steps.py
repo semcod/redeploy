@@ -43,8 +43,8 @@ def ssh(host: str, command: str, timeout: int = 60, check: bool = True) -> str:
                 output=result.stdout
             )
         return result.stdout.strip()
-    except subprocess.TimeoutExpired:
-        raise TimeoutError("ssh", timeout)
+    except subprocess.TimeoutExpired as exc:
+        raise TimeoutError("ssh", timeout) from exc
 
 
 def ssh_available(host: str, timeout: int = 60, interval: int = 5) -> bool:
@@ -140,8 +140,8 @@ def rsync(
                 output=result.stdout
             )
         return result.stdout
-    except subprocess.TimeoutExpired:
-        raise TimeoutError("rsync", timeout)
+    except subprocess.TimeoutExpired as exc:
+        raise TimeoutError("rsync", timeout) from exc
 
 
 def scp(src: str, dst: str, timeout: int = 60) -> str:
@@ -171,8 +171,8 @@ def scp(src: str, dst: str, timeout: int = 60) -> str:
                 output=result.stdout
             )
         return result.stdout
-    except subprocess.TimeoutExpired:
-        raise TimeoutError("scp", timeout)
+    except subprocess.TimeoutExpired as exc:
+        raise TimeoutError("scp", timeout) from exc
 
 
 def wait(seconds: int, message: Optional[str] = None) -> None:
@@ -239,7 +239,7 @@ def http_expect(
                 check_type="http_expect",
                 expected=expect,
                 actual=f"URL error: {e}"
-            )
+            ) from e
 
     return False
 

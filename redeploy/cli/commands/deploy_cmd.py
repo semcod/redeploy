@@ -236,7 +236,7 @@ def deploy_cmd(spec, repo, remote, yes, gate_only, prep_cmds, frozen, record, pu
             delta = frozen_sync(cwd, host, remote_dir, base_commit=None)
         except GitSyncError as exc:
             console.print(f"[red]frozen sync nieudany: {exc}[/red]")
-            raise SystemExit(5)
+            raise SystemExit(5) from None
         console.print(
             f"  [green]✓[/green] ({_fmt_s(time.time() - t_frozen)}) "
             f"{len(delta.sync)} plik(ów), {len(delta.delete)} usunięć"

@@ -52,7 +52,7 @@ class GitVersionBumpTransaction(VersionBumpTransaction):
                 self.git.require_clean()
             except GitIntegrationError as e:
                 # Add context about what we're trying to do
-                raise GitIntegrationError(f"{e}\n\nRun with --allow-dirty to bypass.")
+                raise GitIntegrationError(f"{e}\n\nRun with --allow-dirty to bypass.") from e
 
         # Run normal file staging
         results = super().prepare()

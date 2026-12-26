@@ -34,9 +34,9 @@ class GitIntegration:
                 check=check,
             )
         except subprocess.CalledProcessError as e:
-            raise GitIntegrationError(f"Git failed: {' '.join(cmd)}\n{e.stderr}")
-        except FileNotFoundError:
-            raise GitIntegrationError("Git not found in PATH")
+            raise GitIntegrationError(f"Git failed: {' '.join(cmd)}\n{e.stderr}") from e
+        except FileNotFoundError as e:
+            raise GitIntegrationError("Git not found in PATH") from e
 
     def require_clean(self) -> bool:
         """Check if working directory is clean.

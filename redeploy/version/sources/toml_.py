@@ -22,8 +22,8 @@ class TomlAdapter(BaseAdapter):
             try:
                 import tomli
                 return tomli, "rb"
-            except ImportError:
-                raise ImportError("Neither tomllib nor tomli available. Install tomli for Python <3.11")
+            except ImportError as exc:
+                raise ImportError("Neither tomllib nor tomli available. Install tomli for Python <3.11") from exc
 
     def read(self, path: Path, config: SourceConfig) -> str:
         if not self._validate_path(path, config):
