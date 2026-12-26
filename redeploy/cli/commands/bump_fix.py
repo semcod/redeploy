@@ -79,7 +79,7 @@ def _prompt_choose_spec(specs: list[Path], base: Path) -> Path:
         if not (0 <= idx < len(specs)):
             raise ValueError
     except ValueError:
-        raise click.ClickException(f"Invalid choice: {raw!r}")
+        raise click.ClickException(f"Invalid choice: {raw!r}") from None
     return specs[idx]
 
 

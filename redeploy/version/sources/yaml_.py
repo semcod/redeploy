@@ -18,8 +18,8 @@ class YamlAdapter(BaseAdapter):
         try:
             import yaml
             return yaml
-        except ImportError:
-            raise ImportError("PyYAML required for YAML support. Install: pip install pyyaml")
+        except ImportError as exc:
+            raise ImportError("PyYAML required for YAML support. Install: pip install pyyaml") from exc
 
     def read(self, path: Path, config: SourceConfig) -> str:
         if not self._validate_path(path, config):

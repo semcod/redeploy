@@ -305,10 +305,10 @@ def _run_local_query(step: MigrationStep, label: str, default_argv: list[str]) -
         shell = False
     try:
         return subprocess.run(argv, shell=shell, capture_output=True, text=True, timeout=timeout)
-    except FileNotFoundError:
-        raise StepError(step, f"{label}: runner not found on PATH — {default_argv[0]!r} (ustaw query_runner albo command)")
-    except subprocess.TimeoutExpired:
-        raise StepError(step, f"{label}: timeout po {timeout}s")
+    except FileNotFoundError as exc:
+        raise StepError(step, f"{label}: runner not found on PATH — {default_argv[0]!r} (ustaw query_runner albo command)") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise StepError(step, f"{label}: timeout po {timeout}s") from exc
 
 
 def _query_output(r: subprocess.CompletedProcess) -> str:
@@ -577,7 +577,7 @@ def run_raspi_config(step: MigrationStep, probe: "RemoteProbe") -> None:
     try:
         cmd = build_raspi_config_command(step.raspi_interface, step.raspi_state)
     except ValueError as exc:
-        raise StepError(step, str(exc))
+        raise StepError(step, str(exc)) from exc
 
     r = probe.run(cmd, timeout=30)
     if not r.ok:

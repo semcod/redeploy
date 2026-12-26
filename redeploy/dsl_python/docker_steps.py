@@ -177,8 +177,8 @@ class DockerDSL:
                 stdout=result.stdout,
                 stderr=result.stderr
             )
-        except subprocess.TimeoutExpired:
-            raise TimeoutError("docker", timeout)
+        except subprocess.TimeoutExpired as exc:
+            raise TimeoutError("docker", timeout) from exc
 
     def _run_local(
         self,
@@ -203,8 +203,8 @@ class DockerDSL:
                 stdout=result.stdout,
                 stderr=result.stderr
             )
-        except subprocess.TimeoutExpired:
-            raise TimeoutError("docker", timeout)
+        except subprocess.TimeoutExpired as exc:
+            raise TimeoutError("docker", timeout) from exc
 
 
 # Singleton instance for easy import
